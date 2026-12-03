@@ -26,16 +26,21 @@
       overflow: hidden;
     }
 
+    /* Hide the cursor in fullscreen.
+       Each rule is separate on purpose: if a browser doesn't recognise one
+       selector in a comma list, it throws away the whole rule. */
     html.cursor-hidden,
-    html.cursor-hidden *,
-    body.cursor-hidden,
-    body.cursor-hidden *,
+    html.cursor-hidden * {
+      cursor: none !important;
+    }
+
     :fullscreen,
-    :fullscreen *,
+    :fullscreen * {
+      cursor: none !important;
+    }
+
     :-webkit-full-screen,
-    :-webkit-full-screen *,
-    :-ms-fullscreen,
-    :-ms-fullscreen * {
+    :-webkit-full-screen * {
       cursor: none !important;
     }
 
