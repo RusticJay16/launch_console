@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Launch Console</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #090a0c;
+      background-image: 
+        radial-gradient(circle at 50% 50%, #161920 0%, #090a0c 100%);
+      color: #d0d5dd;
+      font-family: 'Share Tech Mono', 'Courier New', monospace;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Subtle CRT scanline overlay */
+    body::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+      background-size: 100% 4px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .console-chassis {
+      background: linear-gradient(145deg, #232730, #16181e);
+      border: 2px solid #343a46;
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 
+        0 25px 60px rgba(0, 0, 0, 0.9),
+        inset 0 1px 1px rgba(255, 255, 255, 0.1);
+      position: relative;
+      width: 380px;
+    }
+
+    /* Hazard stripes header/footer */
+    .hazard-strip {
+      height: 12px;
+      border-radius: 6px;
+      background: repeating-linear-gradient(
+        -45deg,
+        #d9a014,
+        #d9a014 10px,
+        #181a1f 10px,
+        #181a1f 20px
+      );
+      opacity: 0.85;
+      border: 1px solid #000;
+    }
+
+    .panel-inner {
+      background: #121418;
+      border: 2px solid #0b0c0e;
+      border-radius: 10px;
+      padding: 30px 25px;
+      margin: 12px 0;
+      text-align: center;
+      box-shadow: inset 0 4px 15px rgba(0, 0, 0, 0.8);
+      position: relative;
+    }
+
+    /* Corner screws */
+    .screw {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background: #2b303a;
+      border-radius: 50%;
+      border: 1px solid #0e1013;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.2);
+    }
+    .screw::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 1px;
+      width: 6px;
+      height: 1px;
+      background: #111;
+      transform: rotate(35deg);
+    }
+    .tl { top: 10px; left: 10px; }
+    .tr { top: 10px; right: 10px; }
+    .bl { bottom: 10px; left: 10px; }
+    .br { bottom: 10px; right: 10px; }
+
+    /* Digital LCD Screen */
+    .lcd-screen {
+      background: #080d0a;
+      border: 2px solid #222831;
+      border-radius: 6px;
+      padding: 14px 10px;
+      margin-bottom: 30px;
+      box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.95);
+    }
+
+    #status {
+      font-size: 1.35rem;
+      letter-spacing: 2px;
+      color: #4ade80;
+      text-shadow: 0 0 8px rgba(74, 222, 128, 0.4);
+      transition: color 0.2s, text-shadow 0.2s;
+    }
+
+    #sub-status {
+      font-size: 0.75rem;
+      color: #5c6675;
+      margin-top: 4px;
+      letter-spacing: 1px;
+    }
+
+    /* Button Well & Physical Button */
+    .button-well {
+      width: 170px;
+      height: 170px;
+      margin: 0 auto;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #0c0d10, #1e2229);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 
+        inset 0 6px 12px rgba(0,0,0,0.9),
+        0 2px 4px rgba(255,255,255,0.05);
+      border: 3px solid #2a2f3a;
+    }
+
+    #launch-btn {
+      width: 142px;
+      height: 142px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #5c1919 0%, #2b0808 85%);
+      border: 4px solid #140404;
+      color: #8a3a3a;
+      font-family: inherit;
+      font-weight: bold;
+      font-size: 1.3rem;
+      letter-spacing: 2px;
+      cursor: not-allowed;
+      box-shadow: 
+        0 8px 0 #140303,
+        0 12px 20px rgba(0, 0, 0, 0.8),
+        inset 0 2px 5px rgba(255, 255, 255, 0.15);
+      transition: all 0.12s cubic-bezier(0.25, 0.8, 0.25, 1);
+      user-select: none;
+      outline: none;
+    }
+
+    /* Armed for Launch (Red Glow) */
+    #launch-btn.armed-launch {
+      background: radial-gradient(circle at 35% 35%, #ff3b3b 0%, #990000 85%);
+      color: #fff;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+      box-shadow: 
+        0 8px 0 #4d0000,
+        0 0 35px rgba(255, 42, 42, 0.7),
+        inset 0 2px 8px rgba(255, 255, 255, 0.4);
+      animation: pulse-red 0.5s infinite alternate;
+    }
+
+    /* Launched / Depressed State (Amber) */
+    #launch-btn.launched {
+      background: radial-gradient(circle at 35% 35%, #ffaa00 0%, #995c00 85%);
+      color: #1a0f00;
+      transform: translateY(6px);
+      box-shadow: 
+        0 2px 0 #4d2e00,
+        0 0 40px rgba(255, 170, 0, 0.6),
+        inset 0 2px 6px rgba(255, 255, 255, 0.4);
+      animation: none;
+    }
+
+    /* Armed for Reset (Cyan/Blue Glow) */
+    #launch-btn.armed-reset {
+      background: radial-gradient(circle at 35% 35%, #38bdf8 0%, #0369a1 85%);
+      color: #fff;
+      transform: translateY(6px);
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+      box-shadow: 
+        0 2px 0 #082f49,
+        0 0 35px rgba(56, 189, 248, 0.7),
+        inset 0 2px 8px rgba(255, 255, 255, 0.4);
+      animation: pulse-blue 0.5s infinite alternate;
+    }
+
+    /* Timer Bar */
+    .timer-track {
+      width: 100%;
+      height: 8px;
+      background: #090a0d;
+      border: 1px solid #22262e;
+      margin-top: 28px;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    #timer-bar {
+      width: 0%;
+      height: 100%;
+      background: #ff2a2a;
+      box-shadow: 0 0 10px #ff2a2a;
+    }
+
+    .key-hints {
+      margin-top: 18px;
+      font-size: 0.8rem;
+      color: #6b7280;
+      display: flex;
+      justify-content: space-around;
+    }
+
+    kbd {
+      background: #1f242d;
+      border: 1px solid #374151;
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      padding: 2px 6px;
+      color: #d1d5db;
+      font-family: inherit;
+      font-size: 0.75rem;
+    }
+
+    @keyframes pulse-red {
+      from { filter: brightness(1); }
+      to { filter: brightness(1.25); }
+    }
+
+    @keyframes pulse-blue {
+      from { filter: brightness(1); }
+      to { filter: brightness(1.25); }
+    }
+
+    /* Screen Shake on Launch */
+    @keyframes shake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-6px, 4px); }
+      40% { transform: translate(6px, -4px); }
+      60% { transform: translate(-4px, -2px); }
+      80% { transform: translate(4px, 2px); }
+    }
+
+    .shake {
+      animation: shake 0.35s ease-in-out;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="console-chassis" id="chassis">
+    <div class="hazard-strip"></div>
+
+    <div class="panel-inner">
+      <div class="screw tl"></div>
+      <div class="screw tr"></div>
+      <div class="screw bl"></div>
+      <div class="screw br"></div>
+
+      <div class="lcd-screen">
+        <div id="status">SYSTEM ONLINE</div>
+        <div id="sub-status">STANDBY // AWAITING KEY</div>
+      </div>
+
+      <div class="button-well">
+        <button id="launch-btn" disabled>LOCKED</button>
+      </div>
+
+      <div class="timer-track">
+        <div id="timer-bar"></div>
+      </div>
+
+      <div class="key-hints">
+        <span><kbd>SPACE</kbd> ARM SEQUENCE</span>
+        <span><kbd>ENTER</kbd> EXECUTE (&lt;3s)</span>
+      </div>
+    </div>
+
+    <div class="hazard-strip"></div>
+  </div>
+
+  <script>
+    const chassis = document.getElementById('chassis');
+    const statusText = document.getElementById('status');
+    const subStatus = document.getElementById('sub-status');
+    const launchBtn = document.getElementById('launch-btn');
+    const timerBar = document.getElementById('timer-bar');
+
+    // State machine: 'SAFE' | 'ARMED_LAUNCH' | 'LAUNCHED' | 'ARMED_RESET'
+    let state = 'SAFE';
+    let sequenceTimeout = null;
+
+    function startTimerBar(color) {
+      timerBar.style.transition = 'none';
+      timerBar.style.backgroundColor = color;
+      timerBar.style.boxShadow = `0 0 10px ${color}`;
+      timerBar.style.width = '100%';
+      
+      // Force browser reflow
+      void timerBar.offsetWidth;
+      
+      timerBar.style.transition = 'width 3s linear';
+      timerBar.style.width = '0%';
+    }
+
+    function clearTimerBar() {
+      timerBar.style.transition = 'none';
+      timerBar.style.width = '0%';
+    }
+
+    function handleSpace() {
+      if (state === 'SAFE') {
+        // Arm for Launch
+        state = 'ARMED_LAUNCH';
+        statusText.textContent = "ARMED - LAUNCH?";
+        statusText.style.color = "#ff3b3b";
+        statusText.style.textShadow = "0 0 10px rgba(255, 59, 59, 0.6)";
+        subStatus.textContent = "PRESS ENTER WITHIN 3.0s";
+        
+        launchBtn.textContent = "LAUNCH";
+        launchBtn.className = "armed-launch";
+        startTimerBar('#ff3b3b');
+
+        sequenceTimeout = setTimeout(() => {
+          revertToSafe("TIMEOUT - ABORTED");
+        }, 3000);
+
+      } else if (state === 'LAUNCHED') {
+        // Arm for Reset
+        state = 'ARMED_RESET';
+        statusText.textContent = "ARMED - RESET?";
+        statusText.style.color = "#38bdf8";
+        statusText.style.textShadow = "0 0 10px rgba(56, 189, 248, 0.6)";
+        subStatus.textContent = "CONFIRM RESET WITHIN 3.0s";
+
+        launchBtn.textContent = "RESET";
+        launchBtn.className = "armed-reset";
+        startTimerBar('#38bdf8');
+
+        sequenceTimeout = setTimeout(() => {
+          revertToLaunched("RESET TIMEOUT");
+        }, 3000);
+      }
+    }
+
+    function handleEnter() {
+      if (state === 'ARMED_LAUNCH') {
+        clearTimeout(sequenceTimeout);
+        clearTimerBar();
+        state = 'LAUNCHED';
+
+        statusText.textContent = "LAUNCH CONFIRMED";
+        statusText.style.color = "#ffaa00";
+        statusText.style.textShadow = "0 0 12px rgba(255, 170, 0, 0.7)";
+        subStatus.textContent = "PAYLOAD DEPLOYED // PRESS SPACE TO RESET";
+
+        launchBtn.textContent = "ACTIVE";
+        launchBtn.className = "launched";
+
+        // Trigger console shake
+        chassis.classList.remove('shake');
+        void chassis.offsetWidth;
+        chassis.classList.add('shake');
+
+      } else if (state === 'ARMED_RESET') {
+        clearTimeout(sequenceTimeout);
+        clearTimerBar();
+        revertToSafe("SYSTEM RESET");
+      }
+    }
+
+    function revertToSafe(reason) {
+      state = 'SAFE';
+      clearTimerBar();
+      statusText.textContent = reason;
+      statusText.style.color = "#4ade80";
+      statusText.style.textShadow = "0 0 8px rgba(74, 222, 128, 0.4)";
+      subStatus.textContent = "STANDBY // AWAITING KEY";
+
+      launchBtn.textContent = "LOCKED";
+      launchBtn.className = "";
+    }
+
+    function revertToLaunched(reason) {
+      state = 'LAUNCHED';
+      clearTimerBar();
+      statusText.textContent = reason;
+      statusText.style.color = "#ffaa00";
+      statusText.style.textShadow = "0 0 12px rgba(255, 170, 0, 0.7)";
+      subStatus.textContent = "PAYLOAD DEPLOYED // PRESS SPACE TO RESET";
+
+      launchBtn.textContent = "ACTIVE";
+      launchBtn.className = "launched";
+    }
+
+    document.addEventListener('keydown', (e) => {
+      // Ignore holding down keys (auto-repeat)
+      if (e.repeat) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        handleSpace();
+      } else if (e.code === 'Enter') {
+        e.preventDefault();
+        handleEnter();
+      }
+    });
+  </script>
+</body>
+</html>
