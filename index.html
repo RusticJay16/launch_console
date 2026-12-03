@@ -26,6 +26,19 @@
       overflow: hidden;
     }
 
+    html.cursor-hidden,
+    html.cursor-hidden *,
+    body.cursor-hidden,
+    body.cursor-hidden *,
+    :fullscreen,
+    :fullscreen *,
+    :-webkit-full-screen,
+    :-webkit-full-screen *,
+    :-ms-fullscreen,
+    :-ms-fullscreen * {
+      cursor: none !important;
+    }
+
     /* Subtle CRT scanline overlay */
     body::after {
       content: "";
@@ -325,7 +338,7 @@
 
       <div class="lcd-screen">
         <div id="status">SYSTEM ONLINE</div>
-        <div id="sub-status">STANDBY // AWAITING KEY</div>
+        <div id="sub-status">STANDBY // AWAITING COMMAND</div>
       </div>
 
       <div class="button-well">
@@ -346,7 +359,7 @@
   </div>
 
   <!-- Sleek Fullscreen Toggle Button -->
-  <button id="fullscreen-btn" type="button" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
+  <button id="fullscreen-btn" type="button" title="Toggle Fullscreen (F)" aria-label="Toggle Fullscreen">
     <svg id="fs-icon-expand" viewBox="0 0 24 24">
       <polyline points="15 3 21 3 21 9"></polyline>
       <polyline points="9 21 3 21 3 15"></polyline>
@@ -403,7 +416,7 @@
         statusText.textContent = "ARMED - LAUNCH?";
         statusText.style.color = "#ff3b3b";
         statusText.style.textShadow = "0 0 10px rgba(255, 59, 59, 0.6)";
-        subStatus.textContent = "PRESS ENTER WITHIN 3.0s";
+        subStatus.textContent = "PRESS ENTER TO CONFIRM";
         
         launchBtn.textContent = "LAUNCH";
         launchBtn.className = "armed-launch";
@@ -482,23 +495,31 @@
     }
 
     // Fullscreen Toggle Logic
-    function updateFullscreenUI() {
-      const isFullscreen = Boolean(
+    function isDocumentFullscreen() {
+      return Boolean(
         document.fullscreenElement ||
         document.webkitFullscreenElement ||
         document.msFullscreenElement
       );
+    }
+
+    function updateFullscreenUI() {
+      const isFullscreen = isDocumentFullscreen();
 
       if (isFullscreen) {
         fsIconExpand.style.display = 'none';
         fsIconCompress.style.display = 'block';
         fsLabel.textContent = 'EXIT FS';
-        fullscreenBtn.title = 'Exit Fullscreen';
+        fullscreenBtn.title = 'Exit Fullscreen (F)';
+        document.documentElement.classList.add('cursor-hidden');
+        document.body.classList.add('cursor-hidden');
       } else {
         fsIconExpand.style.display = 'block';
         fsIconCompress.style.display = 'none';
         fsLabel.textContent = 'FULLSCREEN';
-        fullscreenBtn.title = 'Enter Fullscreen';
+        fullscreenBtn.title = 'Enter Fullscreen (F)';
+        document.documentElement.classList.remove('cursor-hidden');
+        document.body.classList.remove('cursor-hidden');
       }
     }
 
@@ -507,13 +528,7 @@
       fullscreenBtn.blur();
 
       try {
-        const isFullscreen = Boolean(
-          document.fullscreenElement ||
-          document.webkitFullscreenElement ||
-          document.msFullscreenElement
-        );
-
-        if (!isFullscreen) {
+        if (!isDocumentFullscreen()) {
           const el = document.documentElement;
           if (el.requestFullscreen) {
             await el.requestFullscreen();
@@ -551,6 +566,9 @@
       } else if (e.code === 'Enter') {
         e.preventDefault();
         handleEnter();
+      } else if (e.code === 'KeyF') {
+        e.preventDefault();
+        toggleFullscreen();
       }
     });
   </script>
