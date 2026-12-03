@@ -166,7 +166,7 @@
       font-weight: bold;
       font-size: 1.3rem;
       letter-spacing: 2px;
-      cursor: not-allowed;
+      cursor: pointer;
       box-shadow: 
         0 8px 0 #140303,
         0 12px 20px rgba(0, 0, 0, 0.8),
@@ -192,9 +192,9 @@
     #launch-btn.launched {
       background: radial-gradient(circle at 35% 35%, #ffaa00 0%, #995c00 85%);
       color: #1a0f00;
-      transform: translateY(6px);
+      transform: none;
       box-shadow: 
-        0 2px 0 #4d2e00,
+        0 0 0 #4d2e00,
         0 0 40px rgba(255, 170, 0, 0.6),
         inset 0 2px 6px rgba(255, 255, 255, 0.4);
       animation: none;
@@ -204,10 +204,10 @@
     #launch-btn.armed-reset {
       background: radial-gradient(circle at 35% 35%, #38bdf8 0%, #0369a1 85%);
       color: #fff;
-      transform: translateY(6px);
+      transform: none;
       text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
       box-shadow: 
-        0 2px 0 #082f49,
+        0 0 0 #082f49,
         0 0 35px rgba(56, 189, 248, 0.7),
         inset 0 2px 8px rgba(255, 255, 255, 0.4);
       animation: pulse-blue 0.5s infinite alternate;
@@ -342,7 +342,7 @@
       </div>
 
       <div class="button-well">
-        <button id="launch-btn" disabled>LOCKED</button>
+        <button id="launch-btn">LOCKED</button>
       </div>
 
       <div class="timer-track">
@@ -350,8 +350,8 @@
       </div>
 
       <div class="key-hints">
-        <span><kbd>SPACE</kbd> ARM SEQUENCE</span>
-        <span><kbd>ENTER</kbd> EXECUTE</span>
+        <span><kbd>SPACE</kbd> / CLICK ARM</span>
+        <span><kbd>ENTER</kbd> / CLICK EXECUTE</span>
       </div>
     </div>
 
@@ -416,7 +416,7 @@
         statusText.textContent = "ARMED - LAUNCH?";
         statusText.style.color = "#ff3b3b";
         statusText.style.textShadow = "0 0 10px rgba(255, 59, 59, 0.6)";
-        subStatus.textContent = "PRESS ENTER TO CONFIRM";
+        subStatus.textContent = "PRESS ENTER OR CLICK TO CONFIRM";
         
         launchBtn.textContent = "LAUNCH";
         launchBtn.className = "armed-launch";
@@ -453,7 +453,7 @@
         statusText.textContent = "LAUNCH CONFIRMED";
         statusText.style.color = "#ffaa00";
         statusText.style.textShadow = "0 0 12px rgba(255, 170, 0, 0.7)";
-        subStatus.textContent = "PAYLOAD DEPLOYED // PRESS SPACE TO RESET";
+        subStatus.textContent = "PAYLOAD DEPLOYED // PRESS SPACE OR CLICK TO RESET";
 
         launchBtn.textContent = "ACTIVE";
         launchBtn.className = "launched";
@@ -488,7 +488,7 @@
       statusText.textContent = reason;
       statusText.style.color = "#ffaa00";
       statusText.style.textShadow = "0 0 12px rgba(255, 170, 0, 0.7)";
-      subStatus.textContent = "PAYLOAD DEPLOYED // PRESS SPACE TO RESET";
+      subStatus.textContent = "PAYLOAD DEPLOYED // PRESS SPACE OR CLICK TO RESET";
 
       launchBtn.textContent = "ACTIVE";
       launchBtn.className = "launched";
@@ -555,6 +555,18 @@
     document.addEventListener('fullscreenchange', updateFullscreenUI);
     document.addEventListener('webkitfullscreenchange', updateFullscreenUI);
     document.addEventListener('msfullscreenchange', updateFullscreenUI);
+
+    // Clicking the button mirrors the keyboard flow:
+    // SAFE / LAUNCHED -> arm (like SPACE), ARMED_* -> confirm (like ENTER)
+    launchBtn.addEventListener('click', () => {
+      launchBtn.blur(); // prevents Space/Enter from re-triggering the focused button
+
+      if (state === 'SAFE' || state === 'LAUNCHED') {
+        handleSpace();
+      } else {
+        handleEnter();
+      }
+    });
 
     document.addEventListener('keydown', (e) => {
       // Ignore holding down keys (auto-repeat)
