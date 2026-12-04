@@ -712,7 +712,10 @@
     document.addEventListener('keydown', (e) => {
       // Typing in the target box must not arm/launch/fullscreen
       if (e.target === targetInput) {
-        if (e.code === 'Enter') targetInput.blur();
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          targetInput.blur();
+        }
         return;
       }
 
