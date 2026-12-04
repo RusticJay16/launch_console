@@ -433,6 +433,15 @@
     let state = 'SAFE';
     let sequenceTimeout = null;
 
+    // Haptics (Android Chrome/Firefox etc.; iOS Safari doesn't support vibration)
+    function haptic(pattern) {
+      try {
+        if (navigator.vibrate) navigator.vibrate(pattern);
+      } catch (err) { /* ignore */ }
+    }
+    // Pulses for the whole 3s arming window, matching the red flash
+    const ARM_PATTERN = Array.from({ length: 24 }, (_, i) => (i % 2 === 0 ? 120 : 130));
+
     function startTimerBar(color) {
       timerBar.style.transition = 'none';
       timerBar.style.backgroundColor = color;
@@ -464,6 +473,7 @@
         launchBtn.className = "armed-launch";
         document.body.classList.add('alarm');
         startTimerBar('#ff3b3b');
+        haptic(ARM_PATTERN);
 
         sequenceTimeout = setTimeout(() => {
           revertToSafe("TIMEOUT - ABORTED");
@@ -480,6 +490,7 @@
         launchBtn.textContent = "RESET";
         launchBtn.className = "armed-reset";
         startTimerBar('#38bdf8');
+        haptic(40);
 
         sequenceTimeout = setTimeout(() => {
           revertToLaunched("RESET TIMEOUT");
@@ -507,16 +518,19 @@
         chassis.classList.remove('shake');
         void chassis.offsetWidth;
         chassis.classList.add('shake');
+        haptic([300, 80, 600]);
 
       } else if (state === 'ARMED_RESET') {
         clearTimeout(sequenceTimeout);
         clearTimerBar();
         revertToSafe("SYSTEM RESET");
+        haptic([60, 60, 60]);
       }
     }
 
     function revertToSafe(reason) {
       state = 'SAFE';
+      haptic(0); // stop any pulsing
       document.body.classList.remove('alarm', 'launched');
       clearTimerBar();
       statusText.textContent = reason;
@@ -530,6 +544,7 @@
 
     function revertToLaunched(reason) {
       state = 'LAUNCHED';
+      haptic(0);
       clearTimerBar();
       statusText.textContent = reason;
       statusText.style.color = "#ffaa00";
