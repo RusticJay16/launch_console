@@ -105,6 +105,69 @@
       max-width: 92vw;
     }
 
+    /* Target input panel (separate from the console) */
+    .console-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+    }
+
+    .target-panel {
+      position: relative;
+      z-index: 1;
+      width: 380px;
+      max-width: 92vw;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: linear-gradient(145deg, #232730, #16181e);
+      border: 2px solid #343a46;
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.85),
+        inset 0 1px 1px rgba(255, 255, 255, 0.1);
+    }
+
+    .target-panel label {
+      font-size: 0.75rem;
+      letter-spacing: 2px;
+      color: #9ca3af;
+      white-space: nowrap;
+    }
+
+    #target-input {
+      flex: 1;
+      min-width: 0;
+      background: #080d0a;
+      border: 2px solid #222831;
+      border-radius: 6px;
+      padding: 9px 10px;
+      color: #4ade80;
+      text-shadow: 0 0 8px rgba(74, 222, 128, 0.4);
+      font-family: inherit;
+      font-size: 1rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.95);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    #target-input::placeholder {
+      color: #2f5a40;
+      text-shadow: none;
+    }
+
+    #target-input:focus {
+      border-color: #4ade80;
+      box-shadow:
+        inset 0 0 15px rgba(0, 0, 0, 0.95),
+        0 0 10px rgba(74, 222, 128, 0.25);
+    }
+
     /* Hazard stripes header/footer */
     .hazard-strip {
       height: 12px;
@@ -179,6 +242,8 @@
       color: #5c6675;
       margin-top: 4px;
       letter-spacing: 1px;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
     }
 
     /* Button Well & Physical Button */
@@ -369,6 +434,13 @@
 </head>
 <body>
 
+  <div class="console-stack">
+  <div class="target-panel">
+    <label for="target-input">TARGET</label>
+    <input id="target-input" type="text" placeholder="ENTER TARGET" maxlength="40"
+           autocomplete="off" autocapitalize="characters" spellcheck="false">
+  </div>
+
   <div class="console-chassis" id="chassis">
     <div class="hazard-strip"></div>
 
@@ -398,6 +470,7 @@
     </div>
 
     <div class="hazard-strip"></div>
+  </div>
   </div>
 
   <!-- Sleek Fullscreen Toggle Button -->
@@ -433,6 +506,13 @@
     let state = 'SAFE';
     let sequenceTimeout = null;
 
+    const targetInput = document.getElementById('target-input');
+    // Adds the typed target (if any) as its own line on the LCD
+    function targetLine() {
+      const t = targetInput.value.trim();
+      return t ? `TARGET: ${t.toUpperCase()}\n` : '';
+    }
+
     // Haptics (Android Chrome/Firefox etc.; iOS Safari doesn't support vibration)
     function haptic(pattern) {
       try {
@@ -467,7 +547,7 @@
         statusText.textContent = "ARMED - LAUNCH?";
         statusText.style.color = "#ff3b3b";
         statusText.style.textShadow = "0 0 10px rgba(255, 59, 59, 0.6)";
-        subStatus.textContent = "PRESS ENTER OR CLICK TO CONFIRM";
+        subStatus.textContent = targetLine() + "PRESS ENTER OR CLICK TO CONFIRM";
         
         launchBtn.textContent = "LAUNCH";
         launchBtn.className = "armed-launch";
@@ -509,7 +589,7 @@
         statusText.textContent = "LAUNCH CONFIRMED";
         statusText.style.color = "#ffaa00";
         statusText.style.textShadow = "0 0 12px rgba(255, 170, 0, 0.7)";
-        subStatus.textContent = "PAYLOAD DEPLOYED // PRESS SPACE OR CLICK TO RESET";
+        subStatus.textContent = targetLine() + "PAYLOAD DEPLOYED // PRESS SPACE OR CLICK TO RESET";
 
         launchBtn.textContent = "ACTIVE";
         launchBtn.className = "launched";
@@ -549,7 +629,7 @@
       statusText.textContent = reason;
       statusText.style.color = "#ffaa00";
       statusText.style.textShadow = "0 0 12px rgba(255, 170, 0, 0.7)";
-      subStatus.textContent = "PAYLOAD DEPLOYED // PRESS SPACE OR CLICK TO RESET";
+      subStatus.textContent = targetLine() + "PAYLOAD DEPLOYED // PRESS SPACE OR CLICK TO RESET";
 
       launchBtn.textContent = "ACTIVE";
       launchBtn.className = "launched";
@@ -630,6 +710,12 @@
     });
 
     document.addEventListener('keydown', (e) => {
+      // Typing in the target box must not arm/launch/fullscreen
+      if (e.target === targetInput) {
+        if (e.code === 'Enter') targetInput.blur();
+        return;
+      }
+
       // Ignore holding down keys (auto-repeat)
       if (e.repeat) return;
 
@@ -639,6 +725,10 @@
       } else if (e.code === 'Enter') {
         e.preventDefault();
         handleEnter();
+      } else if (e.code === 'KeyT') {
+        e.preventDefault(); // keep the "t" from being typed into the box
+        targetInput.focus();
+        targetInput.select();
       } else if (e.code === 'KeyF') {
         e.preventDefault();
         toggleFullscreen();
