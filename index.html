@@ -168,6 +168,21 @@
         0 0 10px rgba(74, 222, 128, 0.25);
     }
 
+    #target-input.error {
+      border-color: #ff3b3b;
+      color: #ff3b3b;
+      box-shadow:
+        inset 0 0 15px rgba(0, 0, 0, 0.95),
+        0 0 12px rgba(255, 59, 59, 0.5);
+      animation: input-shake 0.3s ease-in-out;
+    }
+
+    @keyframes input-shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
     /* Hazard stripes header/footer */
     .hazard-strip {
       height: 12px;
@@ -507,6 +522,35 @@
     let sequenceTimeout = null;
 
     const targetInput = document.getElementById('target-input');
+    function hasTarget() {
+      return targetInput.value.trim().length > 0;
+    }
+
+    // Refuse to arm/launch with no target: red message, shake the box, jump into it
+    function denyNoTarget() {
+      statusText.textContent = "NO TARGET";
+      statusText.style.color = "#ff3b3b";
+      statusText.style.textShadow = "0 0 10px rgba(255, 59, 59, 0.6)";
+      subStatus.textContent = "ENTER A TARGET (PRESS T)";
+      haptic([80, 60, 80]);
+
+      targetInput.classList.remove('error');
+      void targetInput.offsetWidth; // restart the animation
+      targetInput.classList.add('error');
+      setTimeout(() => targetInput.classList.remove('error'), 600);
+      targetInput.focus();
+    }
+
+    // Once a target is typed, clear the "NO TARGET" warning
+    targetInput.addEventListener('input', () => {
+      if (state === 'SAFE' && hasTarget() && statusText.textContent === "NO TARGET") {
+        statusText.textContent = "SYSTEM ONLINE";
+        statusText.style.color = "#4ade80";
+        statusText.style.textShadow = "0 0 8px rgba(74, 222, 128, 0.4)";
+        subStatus.textContent = "STANDBY // AWAITING COMMAND";
+      }
+    });
+
     // Adds the typed target (if any) as its own line on the LCD
     function targetLine() {
       const t = targetInput.value.trim();
@@ -542,6 +586,10 @@
 
     function handleSpace() {
       if (state === 'SAFE') {
+        if (!hasTarget()) {
+          denyNoTarget();
+          return;
+        }
         // Arm for Launch
         state = 'ARMED_LAUNCH';
         statusText.textContent = "ARMED - LAUNCH?";
@@ -580,6 +628,12 @@
 
     function handleEnter() {
       if (state === 'ARMED_LAUNCH') {
+        if (!hasTarget()) {
+          clearTimeout(sequenceTimeout);
+          revertToSafe("");
+          denyNoTarget();
+          return;
+        }
         document.body.classList.remove('alarm');
         document.body.classList.add('launched');
         clearTimeout(sequenceTimeout);
