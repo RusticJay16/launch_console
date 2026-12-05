@@ -595,7 +595,7 @@
         statusText.textContent = "ARMED - LAUNCH?";
         statusText.style.color = "#ff3b3b";
         statusText.style.textShadow = "0 0 10px rgba(255, 59, 59, 0.6)";
-        subStatus.textContent = targetLine() + "PRESS ENTER OR CLICK TO CONFIRM";
+        subStatus.textContent = targetLine() + "PRESS ENTER";
         
         launchBtn.textContent = "LAUNCH";
         launchBtn.className = "armed-launch";
@@ -643,7 +643,7 @@
         statusText.textContent = "LAUNCH CONFIRMED";
         statusText.style.color = "#ffaa00";
         statusText.style.textShadow = "0 0 12px rgba(255, 170, 0, 0.7)";
-        subStatus.textContent = targetLine() + "PAYLOAD DEPLOYED // PRESS SPACE OR CLICK TO RESET";
+        subStatus.textContent = targetLine() + "PAYLOAD DEPLOYED // PRESS SPACE";
 
         launchBtn.textContent = "ACTIVE";
         launchBtn.className = "launched";
@@ -683,7 +683,7 @@
       statusText.textContent = reason;
       statusText.style.color = "#ffaa00";
       statusText.style.textShadow = "0 0 12px rgba(255, 170, 0, 0.7)";
-      subStatus.textContent = targetLine() + "PAYLOAD DEPLOYED // PRESS SPACE OR CLICK TO RESET";
+      subStatus.textContent = targetLine() + "PAYLOAD DEPLOYED // PRESS SPACE";
 
       launchBtn.textContent = "ACTIVE";
       launchBtn.className = "launched";
