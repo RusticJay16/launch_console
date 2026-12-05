@@ -566,6 +566,74 @@
     // Pulses for the whole 3s arming window, matching the red flash
     const ARM_PATTERN = Array.from({ length: 24 }, (_, i) => (i % 2 === 0 ? 120 : 130));
 
+    // ---- Launch countdown: random 10-20 s until the payload hits ----
+    let countdownTimer = null;
+    let countdownEndsAt = 0;
+    let secondsLeft = 0;
+    let impacted = false;
+
+    function showLaunchedStatus(reason) {
+      statusText.style.color = "#ffaa00";
+      statusText.style.textShadow = "0 0 12px rgba(255, 170, 0, 0.7)";
+      if (impacted) {
+        statusText.textContent = reason || "TARGET HIT";
+        subStatus.textContent = targetLine() + "PAYLOAD IMPACT // PRESS SPACE";
+      } else {
+        statusText.textContent = reason || `IMPACT IN ${secondsLeft}s`;
+        subStatus.textContent = targetLine() + "PAYLOAD IN FLIGHT // RESET LOCKED";
+      }
+    }
+
+    function startCountdown() {
+      stopCountdown();
+      const seconds = 10 + Math.floor(Math.random() * 11); // 10..20 inclusive
+      countdownEndsAt = Date.now() + seconds * 1000;
+      tickCountdown();
+      countdownTimer = setInterval(tickCountdown, 200);
+    }
+
+    function stopCountdown() {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+      impacted = false;
+    }
+
+    function tickCountdown() {
+      secondsLeft = Math.ceil((countdownEndsAt - Date.now()) / 1000);
+      if (secondsLeft <= 0) {
+        impact();
+        return;
+      }
+      // While armed for reset, the LCD shows the reset prompt; the count keeps running
+      if (state === 'LAUNCHED') showLaunchedStatus();
+    }
+
+    function impact() {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+      impacted = true;
+      secondsLeft = 0;
+
+      // A reset that was armed at the moment of impact is cancelled
+      if (state === 'ARMED_RESET') {
+        clearTimeout(sequenceTimeout);
+        clearTimerBar();
+        state = 'LAUNCHED';
+        launchBtn.textContent = "ACTIVE";
+        launchBtn.className = "launched";
+      }
+      showLaunchedStatus();
+
+      // Restart the white-hot flash, shake the console, big buzz
+      document.body.classList.remove('launched');
+      void document.body.offsetWidth;
+      document.body.classList.add('launched');
+      chassis.classList.remove('shake');
+      void chassis.offsetWidth;
+      chassis.classList.add('shake');
+      haptic([500, 100, 200, 100, 500]);
+    }
+
     function startTimerBar(color) {
       timerBar.style.transition = 'none';
       timerBar.style.backgroundColor = color;
@@ -608,6 +676,11 @@
         }, 3000);
 
       } else if (state === 'LAUNCHED') {
+        // No resetting while the countdown is running
+        if (countdownTimer !== null) {
+          haptic([60, 40, 60]);
+          return;
+        }
         // Arm for Reset
         state = 'ARMED_RESET';
         statusText.textContent = "ARMED - RESET?";
@@ -640,10 +713,7 @@
         clearTimerBar();
         state = 'LAUNCHED';
 
-        statusText.textContent = "LAUNCH CONFIRMED";
-        statusText.style.color = "#ffaa00";
-        statusText.style.textShadow = "0 0 12px rgba(255, 170, 0, 0.7)";
-        subStatus.textContent = targetLine() + "PAYLOAD DEPLOYED // PRESS SPACE";
+        startCountdown();
 
         launchBtn.textContent = "ACTIVE";
         launchBtn.className = "launched";
@@ -665,6 +735,7 @@
     function revertToSafe(reason) {
       state = 'SAFE';
       haptic(0); // stop any pulsing
+      stopCountdown();
       document.body.classList.remove('alarm', 'launched');
       clearTimerBar();
       statusText.textContent = reason;
@@ -680,10 +751,7 @@
       state = 'LAUNCHED';
       haptic(0);
       clearTimerBar();
-      statusText.textContent = reason;
-      statusText.style.color = "#ffaa00";
-      statusText.style.textShadow = "0 0 12px rgba(255, 170, 0, 0.7)";
-      subStatus.textContent = targetLine() + "PAYLOAD DEPLOYED // PRESS SPACE";
+      showLaunchedStatus(reason);
 
       launchBtn.textContent = "ACTIVE";
       launchBtn.className = "launched";
